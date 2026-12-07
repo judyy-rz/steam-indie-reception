@@ -1,0 +1,9 @@
+step,before,after,removed
+Raw records,125855,125855,0
+Duplicate selected-field records,125855,125855,0
+Invalid or conflicting AppID,125855,125855,0
+Valid release date by 2026-12-06,125855,125855,0
+Indie genre,125855,82884,42971
+Positive valid price,82884,70937,11947
+Valid review counts,70937,70937,0
+At least 50 reviews,70937,18375,52562
