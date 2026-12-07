@@ -1,9 +1,0 @@
-{
-  "source": "https://www.kaggle.com/datasets/fronkongames/steam-games-dataset",
-  "original_filename": "games.csv",
-  "download_date": "2026-12-04",
-  "dataset_version": null,
-  "sha256": "1b48008b01a799d82385d6e66ba0cb65dd477b6aa4b6c2ec8c443025ab6880ad",
-  "release_cutoff": "2026-12-06",
-  "download_time": "10:49 AM EST"
-}
