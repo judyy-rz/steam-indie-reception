@@ -8,7 +8,7 @@ The source is the [Steam Games Dataset by Fronkon Games](https://www.kaggle.com/
 
 The target is `positive / (positive + negative)`, between 0 and 1. Review counts define the sample and target but are not model inputs. Developer names are used only to keep related games together during validation. The analysis does not measure sales or revenue.
 
-The notebook reads `data/cleaned_games.csv`. The raw Kaggle file is not included in this repository. The cleaning script, log, and source metadata from Mike's branch still need to be integrated into the main branch. Until that integration, the cleaned file must be placed at the expected path locally.
+The notebook reads `data/cleaned_games.csv`. The raw Kaggle file is not included in this repository.
 
 ## Method
 
@@ -46,7 +46,7 @@ Raising the minimum to 100 reviews retains **13,228 games**. With new developer-
 
 1. Use Python 3.11 from the repository root. Install the dependencies with `python -m pip install -r requirements.txt`.
 2. Download the original `games.csv` from the [Kaggle dataset page](https://www.kaggle.com/datasets/fronkongames/steam-games-dataset). The raw dataset is not committed to GitHub.
-3. Generate `data/cleaned_games.csv` with the team's cleaning script after it is integrated. The final README must include the exact cleaning command and output path. For the current modeling work, put the cleaned file at `data/cleaned_games.csv` locally.
+3. Place the downloaded `games.csv` in the repository root, then run `python clean_steam.py` from that directory. The script generates `data/cleaned_games.csv`, `data/cleaning_log.csv`, and `data/dataset_metadata.json`.
 4. Open the repository folder in Visual Studio Code with the Python and Jupyter extensions installed. Select the Python 3.11 environment where `requirements.txt` was installed, open `02_modeling.ipynb`, and run every cell in order. The notebook checks required columns, sample rules, developer-group separation, and completeness of out-of-fold predictions.
 
 The notebook retains executed outputs for review. Random seeds are fixed in the modeling, bootstrap, and permutation steps.
