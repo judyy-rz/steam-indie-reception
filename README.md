@@ -42,6 +42,14 @@ The full model has its highest MAE among games with 50–99 reviews (11.966 perc
 
 Raising the minimum to 100 reviews retains **13,228 games**. With new developer-grouped folds, the full model has an MAE of **10.149**, versus **10.871** for price-only and **10.801** for basic. Its improvements remain positive: 0.722 percentage points versus price-only (approximate 95% CI: 0.613–0.835) and 0.652 versus basic (0.550–0.758). The subset uses different folds, so changes relative to the 50-review sample are not paired comparisons. Its mean-baseline MAE is 11.206 versus 12.041 for the original sample. Because this subset is easier to predict, compare the improvement over the reference models rather than the absolute MAEs across samples.
 
+## Repository contents
+
+- `clean_steam.py`: builds the analysis sample from the raw Kaggle file.
+- `01_data_cleaning_eda.ipynb`: data-quality checks and exploratory analysis of the cleaned sample.
+- `02_modeling.ipynb`: developer-grouped validation, model comparison, permutation importance, error analysis, and sensitivity check.
+- `data/`: cleaned dataset, cleaning log, and dataset metadata.
+- `requirements.txt`: pinned Python dependencies.
+
 ## Reproduce the analysis
 
 1. Use Python 3.11 from the repository root. Install the dependencies with `python -m pip install -r requirements.txt`.
@@ -54,7 +62,7 @@ The notebook retains executed outputs for review. Random seeds are fixed in the 
 ## Team contributions
 
 - **Judy Yang:** research question and modeling notebook, developer-grouped validation, model comparisons, uncertainty and sensitivity checks, interpretation of results, and README documentation.
-- **Mike Xu:** data acquisition and preprocessing, sample construction, feature preparation, data-quality validation, exploratory data analysis and visualization of price, genre, language support, and platform availability, as well as dataset documentation and reproducibility verification.
+- **Mike Xu:** data acquisition and preprocessing, sample construction, preparation of the cleaned genre, language-count, and platform fields, data-quality validation, exploratory data analysis and visualization of price, genre, language support, and platform availability, as well as dataset documentation and reproducibility verification. Fold-specific genre indicators and missing-value imputation are constructed in Judy's modeling notebook.
 
 ## Limits
 
