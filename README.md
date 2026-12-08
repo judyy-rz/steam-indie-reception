@@ -53,8 +53,8 @@ The notebook retains executed outputs for review. Random seeds are fixed in the 
 
 ## Team contributions
 
-- **Judy Yang:** research question and modeling notebook, developer-grouped validation, model comparisons, uncertainty and sensitivity checks, interpretation of results, and README documentation.
-- **Mike Xu:** data acquisition and preprocessing, sample construction, feature preparation, data-quality validation, exploratory data analysis and visualization of price, genre, language support, and platform availability, as well as dataset documentation and reproducibility verification.
+- **Judy Yang:** research question and modeling notebook; developer-grouped validation; fold-specific genre encoding and missing-value imputation; model comparisons, uncertainty and sensitivity checks; interpretation of results; and README documentation.
+- **Mike Xu:** data acquisition and preprocessing; sample construction; preparation of the cleaned genre, language-count, and platform fields; data-quality validation; exploratory analysis and visualization of price, genre, language support, and platform availability; and dataset documentation.
 
 ## Limits
 
