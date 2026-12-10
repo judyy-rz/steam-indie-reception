@@ -1,4 +1,12 @@
-"""Run from repository root: python clean_steam.py. Input: games.csv. Outputs: data/."""
+"""Clean the original Steam dataset from the repository root.
+
+Input: games.csv in the repository root (Kaggle version not recorded).
+Run: python clean_steam.py
+Outputs:
+    data/cleaned_games.csv - one row per eligible game
+    data/cleaning_log.csv - sample counts at each filtering step
+    data/dataset_metadata.json - source details and file hashes
+"""
 
 import random
 import pandas as pd
@@ -11,14 +19,15 @@ SEED = 42
 random.seed(SEED)
 np.random.seed(SEED)
 
+# 1. Set paths, record provenance, and read the required columns.
 path = Path('games.csv')
 output_dir = Path('data')
 output_dir.mkdir(exist_ok=True)
 DOWNLOAD_DATE = "2026-12-04"  # User-reported download date (New York time).
 DOWNLOAD_TIME = "10:49 AM EST"
-DATASET_VERSION = None  # Fill in the Kaggle version if known.
+DATASET_VERSION = None  # Kaggle version not recorded; keep None in the exported metadata.
 RELEASE_CUTOFF = pd.Timestamp('2026-12-06')
-assert path.exists(), 'Place the original games.csv beside this notebook.'
+assert path.exists(), 'Place the original games.csv in the repository root.'
 h = hashlib.sha256()
 with path.open('rb') as f:
     for block in iter(lambda: f.read(1024 * 1024), b''):
@@ -31,6 +40,7 @@ EXPECTED_SHA256 = '1b48008b01a799d82385d6e66ba0cb65dd477b6aa4b6c2ec8c443025ab688
 if metadata['sha256'] != EXPECTED_SHA256:
     print('WARNING: Different raw snapshot. Results may differ from the original project.')
 
+# Repair the merged header before selecting the columns used in this study.
 with path.open(encoding='utf-8-sig', newline='') as f:
     columns = next(csv.reader(f))
 if 'DiscountDLC count' in columns:
@@ -39,6 +49,7 @@ if 'DiscountDLC count' in columns:
 keep = ['AppID','Name','Developers','Price','Release date','Genres','Supported languages','Windows','Mac','Linux','Positive','Negative']
 df = pd.read_csv(path, header=0, names=columns, usecols=keep)
 log = []
+# Record sample counts before and after each filter.
 def record(step, before, after):
     log.append({'step':step,'before':before,'after':after,'removed':before-after})
 record('Raw records', len(df), len(df))
@@ -54,6 +65,7 @@ record('Duplicate selected-field records', before, len(df))
 before = len(df)
 df['AppID'] = pd.to_numeric(df['AppID'], errors='coerce')
 df = df[df['AppID'].notna() & (df['AppID'] > 0) & (df['AppID'] % 1 == 0)].copy()
+# Remove conflicting IDs rather than arbitrarily choosing one record.
 df = df[~df['AppID'].duplicated(keep=False)].copy()
 record('Invalid or conflicting AppID', before, len(df))
 df['AppID'] = df['AppID'].astype('int64')
@@ -66,6 +78,7 @@ before = len(df)
 df = df[df['Release date'].notna() & (df['Release date'] <= RELEASE_CUTOFF)].copy()
 record('Valid release date by 2026-12-06', before, len(df))
 before = len(df)
+# Match Indie as a complete genre label, not a substring or tag.
 def is_indie(value):
     if pd.isna(value):
         return False
@@ -75,19 +88,23 @@ def is_indie(value):
 df = df[df['Genres'].apply(is_indie)].copy()
 record('Indie genre', before, len(df))
 before = len(df)
+# Keep paid games with finite positive prices.
 df = df[np.isfinite(df['Price']) & (df['Price'] > 0)].copy()
 record('Positive valid price', before, len(df))
 before = len(df)
+# Review counts must be finite, nonnegative integers.
 valid = np.isfinite(df['Positive']) & np.isfinite(df['Negative']) & (df['Positive'] >= 0) & (df['Negative'] >= 0) & (df['Positive'] % 1 == 0) & (df['Negative'] % 1 == 0)
 df = df[valid].copy()
 record('Valid review counts', before, len(df))
 df['total_reviews'] = df['Positive'] + df['Negative']
 before = len(df)
+# Require at least 50 reviews to reduce instability in review rates.
 df = df[df['total_reviews'] >= 50].copy()
 record('At least 50 reviews', before, len(df))
 
 display(pd.DataFrame(log))
 
+# 4. Parse list fields while preserving missing values and multiple labels.
 def comma_list(value):
     if pd.isna(value):
         return None
@@ -98,6 +115,7 @@ suffixes = ['llc', 'llc.', 'l.l.c.', 'inc', 'inc.', 'ltd', 'ltd.',
             'co', 'co.', 'corp', 'corp.', 'gmbh', 'limited', 'llp',
             'plc', 's.a.', 's.r.o', 's.r.o.']
 
+# Reattach recognized legal suffixes and remove duplicate developer names.
 def developer_list(value):
     parts = comma_list(value)
     if parts is None:
@@ -114,6 +132,7 @@ def developer_list(value):
             unique_names.append(name)
     return unique_names
 
+# Parse the original string representation of a language list safely.
 def old_language_list(value):
     if pd.isna(value):
         return None
@@ -130,6 +149,7 @@ def old_language_list(value):
         pass
     return None
 
+# Remove markup and known formatting artifacts, then deduplicate languages.
 def language_list(value):
     items = old_language_list(value)
     if items is None:
@@ -165,6 +185,7 @@ old_lang = df['Supported languages'].apply(old_language_list)
 df['genres'] = df['Genres'].apply(comma_list)
 df['developers'] = df['Developers'].apply(developer_list)
 df['supported_languages'] = df['Supported languages'].apply(language_list)
+# Unknown language lists remain missing, not zero.
 def count_languages(languages):
     if languages is None:
         return pd.NA
@@ -183,6 +204,7 @@ display(df.loc[changed_lang,['AppID','Supported languages','supported_languages'
 assert df.loc[old_lang.isna(), 'supported_languages'].isna().all()
 assert (df['language_count'].dropna() > 0).all()
 
+# 5. Construct deterministic features and standardize the output columns.
 df['release_year'] = df['Release date'].dt.year
 df['positive_rate'] = df['Positive'] / df['total_reviews']
 for col in ['Windows','Mac','Linux']:
@@ -192,6 +214,7 @@ for col in ['genres','developers','supported_languages']:
 df = df.rename(columns={'Name':'name','Price':'price','Release date':'release_date','Windows':'windows','Mac':'mac','Linux':'linux','Positive':'positive','Negative':'negative'})
 output = ['AppID','name','developers','price','release_date','release_year','genres','supported_languages','language_count','windows','mac','linux','positive','negative','total_reviews','positive_rate']
 df = df[output].sort_values('AppID').reset_index(drop=True)
+# 6. Validate the cleaned table and original-snapshot expectations.
 assert df['AppID'].is_unique
 assert df['positive_rate'].between(0,1).all()
 assert (df['total_reviews'] >= 50).all()
@@ -219,6 +242,7 @@ if metadata['sha256'] == EXPECTED_SHA256:
         assert any('cinemax, s.r.o.' in name.lower() for name in names)
     print('Original-snapshot checks passed.')
 
+# 7. Export the three reproducibility files.
 cleaned_path = output_dir / 'cleaned_games.csv'
 log_path = output_dir / 'cleaning_log.csv'
 metadata_path = output_dir / 'dataset_metadata.json'
